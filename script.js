@@ -26,46 +26,51 @@ class MovieFinder extends React.Component {
 
     this.state = {
       searchTerm: "",
-      apiKey: "",
       results: [],
       error: ""
     };
 
+    this.apiKey = "";
     this.handleChange = this.handleChange.bind(this);
     this.handleSubmit = this.handleSubmit.bind(this);
   }
 
   handleChange(event) {
-    const name = event.target.name;
-    const value = event.target.value;
-
-    this.setState({ [name]: value });
+    this.setState({ searchTerm: event.target.value });
   }
 
   handleSubmit(event) {
     event.preventDefault();
 
     const searchTerm = this.state.searchTerm.trim();
-    const apiKey = this.state.apiKey.trim();
-
-    if (!searchTerm || !apiKey) {
+    if (!searchTerm) {
       return;
+    }
+
+    if (!this.apiKey) {
+      const key = window.prompt("Enter your OMDb API key");
+      if (!key || !key.trim()) {
+        return;
+      }
+      this.apiKey = key.trim();
     }
 
     this.setState({ error: "" });
 
     const url = "https://www.omdbapi.com/?s=" + encodeURIComponent(searchTerm)
-      + "&apikey=" + encodeURIComponent(apiKey);
+      + "&apikey=" + encodeURIComponent(this.apiKey);
 
     fetch(url)
       .then(response => {
         if (!response.ok) {
+          if (response.status === 401) this.apiKey = "";
           throw new Error("Request failed");
         }
         return response.json();
       })
       .then(data => {
         if (data.Response === "False") {
+          if (data.Error === "Invalid API key!") this.apiKey = "";
           throw new Error(data.Error);
         }
         this.setState({ results: data.Search, error: "" });
@@ -80,13 +85,6 @@ class MovieFinder extends React.Component {
       <main>
         <h1>Movie Finder</h1>
         <form onSubmit={this.handleSubmit}>
-          <label>
-            OMDb API key
-            <input name="apiKey" type="password" required
-              value={this.state.apiKey} onChange={this.handleChange} />
-          </label>
-          <a className="key-link" href="https://www.omdbapi.com/apikey.aspx"
-            target="_blank" rel="noopener noreferrer">Get an API key</a>
           <label>
             Movie title
             <input name="searchTerm" type="text" placeholder="Frozen" required

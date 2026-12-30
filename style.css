@@ -51,10 +51,6 @@ a {
   color: #1762b4;
 }
 
-.key-link {
-  font-size: 0.875rem;
-}
-
 .movie {
   display: flex;
   gap: 20px;
