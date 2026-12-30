@@ -27,10 +27,11 @@ class MovieFinder extends React.Component {
     this.state = {
       searchTerm: "",
       results: [],
-      error: ""
+      error: "",
+      apiKey: "",
+      needsApiKey: false
     };
 
-    this.apiKey = "";
     this.handleChange = this.handleChange.bind(this);
     this.handleSubmit = this.handleSubmit.bind(this);
   }
@@ -47,30 +48,32 @@ class MovieFinder extends React.Component {
       return;
     }
 
-    if (!this.apiKey) {
-      const key = window.prompt("Enter your OMDb API key");
-      if (!key || !key.trim()) {
-        return;
-      }
-      this.apiKey = key.trim();
+    const apiKey = this.state.apiKey.trim();
+    if (!apiKey) {
+      this.setState({ needsApiKey: true });
+      return;
     }
 
-    this.setState({ error: "" });
+    this.setState({ error: "", needsApiKey: false });
 
     const url = "https://www.omdbapi.com/?s=" + encodeURIComponent(searchTerm)
-      + "&apikey=" + encodeURIComponent(this.apiKey);
+      + "&apikey=" + encodeURIComponent(apiKey);
 
     fetch(url)
       .then(response => {
         if (!response.ok) {
-          if (response.status === 401) this.apiKey = "";
+          if (response.status === 401) {
+            this.setState({ apiKey: "", needsApiKey: true });
+          }
           throw new Error("Request failed");
         }
         return response.json();
       })
       .then(data => {
         if (data.Response === "False") {
-          if (data.Error === "Invalid API key!") this.apiKey = "";
+          if (data.Error === "Invalid API key!") {
+            this.setState({ apiKey: "", needsApiKey: true });
+          }
           throw new Error(data.Error);
         }
         this.setState({ results: data.Search, error: "" });
@@ -90,6 +93,13 @@ class MovieFinder extends React.Component {
             <input name="searchTerm" type="text" placeholder="Frozen" required
               value={this.state.searchTerm} onChange={this.handleChange} />
           </label>
+          {this.state.needsApiKey && (
+            <label>
+              Enter OMDb API key to search
+              <input type="password" required value={this.state.apiKey}
+                onChange={event => this.setState({ apiKey: event.target.value })} />
+            </label>
+          )}
           <button type="submit">Search</button>
         </form>
 
